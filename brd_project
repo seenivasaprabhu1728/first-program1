@@ -1,0 +1,71 @@
+import pandas as pd
+import numpy as np
+import matplotlib as plt
+import seaborn as sns
+
+import pandas as pd
+import matplotlib.pyplot as plt
+import os
+data= pd.read_csv("loans_data.csv")
+print(data.head())
+print(data.tail())
+print(data.shape)
+print(data.columns.to_list)
+data['Interest.Rate'] = data['Interest.Rate'].str.replace('%', '').astype(float)
+data['Debt.To.Income.Ratio'] = data['Debt.To.Income.Ratio'].str.replace('%', '').astype(float)
+data['Loan.Length'] = data['Loan.Length'].str.extract(r'(\d+)').astype(float)
+data = data.dropna(subset=['Loan.Length'])
+data['FICO_lower'] = data['FICO.Range'].str.split('-').str[0].astype(int)
+data['Monthly.Income'].fillna(data['Monthly.Income'].median(), inplace=True)
+data['Employment.Length'].fillna(data['Employment.Length'].mode()[0], inplace=True)
+data['Open.CREDIT.Lines'] = pd.to_numeric(
+    data['Open.CREDIT.Lines'],
+    errors='coerce'
+)
+data['Open.CREDIT.Lines'].fillna(data['Open.CREDIT.Lines'].median(), inplace=True)
+data['Revolving.CREDIT.Balance'] = pd.to_numeric(
+    data['Revolving.CREDIT.Balance'],
+    errors='coerce'
+)
+data['Revolving.CREDIT.Balance'].fillna(data['Revolving.CREDIT.Balance'].median(), inplace=True)
+data['Inquiries.in.the.Last.6.Months'].fillna(0, inplace=True)
+data.dropna(subset=['ID', 'Amount.Requested', 'Loan.Purpose', 'State'], inplace=True)
+data.to_csv('cleaned_loans.csv',index=False)
+plt.figure(figsize=(10, 5))
+sns.histplot(data=['Amount.Requested'], bins=30, kde=True, color='steelblue')
+plt.title('Distribution of Loan Amount Requested')
+plt.xlabel('Amount Requested ($)')
+os.makedirs('charts', exist_ok=True)
+plt.savefig('charts/01_loan_amount_dist.png', bbox_inches='tight')
+plt.close()
+
+sns.boxplot(data=data, x='Loan.Length', y='Interest.Rate', palette='Set2')
+plt.title('Interest Rate by Loan Length')
+plt.savefig('charts/02_rate_by_length.png', bbox_inches='tight')
+plt.close()
+
+purpose_rate = data.groupby('Loan.Purpose')['Interest.Rate'].mean().sort_values(ascending=False)
+purpose_rate.plot(kind='bar', color='coral', figsize=(12, 5))
+plt.title('Average Interest Rate by Loan Purpose')
+plt.savefig('charts/03_rate_by_purpose.png', bbox_inches='tight')
+plt.close()
+
+fico_rate = data.groupby('FICO.Range')['Interest.Rate'].mean().sort_index()
+fico_rate.plot(kind='bar', color='teal', figsize=(12, 5))
+plt.title('Average Interest Rate by FICO Range')
+plt.savefig('charts/04_fico_vs_rate.png', bbox_inches='tight')
+plt.close()
+
+corr_cols = ['Interest.Rate', 'Debt.To.Income.Ratio', 'FICO_lower',
+             'Monthly.Income', 'Revolving.CREDIT.Balance', 'Open.CREDIT.Lines']
+corr = data[corr_cols].corr()
+sns.heatmap(corr, annot=True, cmap='coolwarm', fmt='.2f')
+plt.title('Correlation Heatmap')
+plt.savefig('charts/05_correlation_heatmap.png', bbox_inches='tight')
+plt.close()
+
+
+
+
+
+
